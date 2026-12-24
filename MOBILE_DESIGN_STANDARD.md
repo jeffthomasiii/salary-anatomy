@@ -18,3 +18,6 @@ The approved PWA and Android mockups (December 24, 2026) set the minimum visual 
 - Interactive state, shared filing status and work arrangement selections synchronize the full comparison report after the selection commits. Advanced/manual comparison remains accessible.
 - Android, mobile web/PWA, and desktop tours have context-specific steps. Existing users can replay from More; terms acceptance stays unchanged.
 - The native inset adjustment needs physical-device confirmation on Samsung/Android with gesture and three-button navigation; browser screenshot checks do not exercise Android system insets.
+
+## Approved release baseline
+The owner accepted the 0.1.1 Android and PWA design and confirmed the PWA looks and functions well after merging PR #1. Preserve the mobile navigation, typography, colors, illustrations, compact input flow, expandable sections, platform-specific tours and desktop report hierarchy. Distribution links may be added in existing About/settings areas without changing the primary experience. Future changes must retain the 393×852 mobile and 1440px desktop regression checks and be tested on a physical Android device before declaring native changes validated.

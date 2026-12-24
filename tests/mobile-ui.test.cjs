@@ -43,7 +43,7 @@ async function run(){
   await nativeSelect('mobile-state-a','CA');await nativeSelect('mobile-state-b','NV');await nativeSelect('mobile-work-b','remote');await nativeSelect('mobile-filing','single');assert.equal(await p.locator('#mobile-net-a').textContent(),original);
   
   await p.locator('#mobile-compare-report').click();assert(await p.locator('#compare-dialog').evaluate(e=>e.open));await p.locator('#compare-close').click();
-  await p.locator('[data-page=more]').click();assert(await p.locator('#mobile-include').isEnabled());await p.locator('#mobile-include').check();await checkWidth();await shot('06-more');
+  await p.locator('[data-page=more]').click();assert.equal(await p.locator('#mobile-android-release').getAttribute('href'),'https://github.com/jeffthomasiii/salary-anatomy/releases');assert(await p.locator('#mobile-android-release').isVisible());assert(await p.locator('#mobile-include').isEnabled());await p.locator('#mobile-include').check();await checkWidth();await shot('06-more');
   const dw=p.waitForEvent('download');await p.locator('#mobile-download').click();const d=await dw;assert.equal(d.suggestedFilename(),'salary-anatomy-with-location-comparison.pdf');const pdf=fs.readFileSync(await d.path());assert(pdf.toString('latin1').includes('/Count 2'));
   await p.locator('#mobile-theme').selectOption('light');assert.equal(await p.locator('body').getAttribute('data-theme'),'light');await p.locator('#mobile-theme').selectOption('dark');
   await p.locator('[data-page=build]').click();await p.locator('#example-summary').click();await p.locator('[data-sample=national50]').click();assert.equal(await p.locator('#annual-gross').textContent(),'$64,064.00');
@@ -54,13 +54,13 @@ async function run(){
   assert.equal(await android.locator('#android-overflow').count(),0);
   await android.locator('#mobile-pay-summary').click();await android.locator('#tour-schedule summary').click();assert(await android.locator('#hours').isVisible());await android.locator('#mobile-pay-summary').click();
   await android.screenshot({path:path.join(root,'test-output','08-android-build-dark.png')});
-  await android.locator('[data-page=more]').click();await android.locator('#mobile-theme').selectOption('light');assert.equal(await android.evaluate(()=>window.nativeTheme),true);
+  await android.locator('[data-page=more]').click();assert(!(await android.locator('#mobile-android-release').isVisible()));await android.locator('#mobile-theme').selectOption('light');assert.equal(await android.evaluate(()=>window.nativeTheme),true);
   await android.locator('[data-page=build]').click();assert(await android.locator('#frequency').evaluate(e=>getComputedStyle(e).backgroundImage.includes('svg')));await android.screenshot({path:path.join(root,'test-output','09-android-build-light.png')});
   await android.locator('[data-page=more]').click();await android.locator('[data-mobile-action=tour-start]').click();
   const tourTitles=[];for(let i=0;i<13;i++){assert(await android.locator('#tour-card').isVisible());tourTitles.push(await android.locator('#tour-title').textContent());const spot=await android.locator('#tour-spotlight').boundingBox();assert(spot&&spot.width>15&&spot.height>15);await android.locator('#tour-next').click();}
   assert(tourTitles.includes('Breakdown · Workday')&&tourTitles.includes('Compare locations')&&tourTitles.includes('More · Appearance'));assert(!(await android.locator('#tour-layer').isVisible()));await android.close();
   const desktop=await setup({width:1440,height:1000},false);
-  assert(!(await desktop.locator('.mobile-nav').isVisible()));assert(await desktop.locator('#report').isVisible());assert(await desktop.locator('#tour-paycheck').isVisible());await desktop.locator('[data-sample=national25]').click();assert.equal(await desktop.locator('#annual-gross').textContent(),'$44,148.00');await desktop.screenshot({path:path.join(root,'test-output','07-desktop.png')});await desktop.close();
+  assert(!(await desktop.locator('.mobile-nav').isVisible()));assert(await desktop.locator('.text-links .android-release-link').isVisible());assert(await desktop.locator('#report').isVisible());assert(await desktop.locator('#tour-paycheck').isVisible());await desktop.locator('[data-sample=national25]').click();assert.equal(await desktop.locator('#annual-gross').textContent(),'$44,148.00');await desktop.screenshot({path:path.join(root,'test-output','07-desktop.png')});await desktop.close();
   assert.deepEqual(errors,[]);console.log('PASS: mobile navigation, calculations, categorized 100 tiles, 51 jurisdictions, native select timing, two-page PDF download, Android-themed compact navigation, mobile tour, offline, desktop regression.');
  }finally{await browser.close();server.close()}
 }

@@ -51,13 +51,15 @@ Copyright © 2026 Jeff Thomas III. The source code is available under the [PolyF
 
 Everyone is welcome to use the publicly hosted application free of charge for its intended purpose, including at work, and to use their generated reports. Commercial redistribution, repackaging, resale, monetization of derivative software, or commercial hosting of copies requires separate permission. The source is source-available, not open source under the standard definition.
 
-## Installable PWA and Android preview
+## Installable PWA and Android
 
 The mobile layout uses the approved Salary Anatomy mockups as its visual acceptance standard (see [MOBILE_DESIGN_STANDARD.md](MOBILE_DESIGN_STANDARD.md)). The desktop layout is retained. On a supported browser, use its install action or **More → Install app** when offered. Once the service worker finishes installing, the app shell, calculators and comparison data are available offline. No salary information is written to local storage.
 
+**Android download:** [Official Android releases on GitHub](https://github.com/jeffthomasiii/salary-anatomy/releases). When a signed release is published, download its APK, not the source archive or debug artifact. See [installation and release management](RELEASE.md).
+
 Android uses a platform Activity with a bundled WebView UI, the same calculation and report code, native back behavior, Android's document picker and share sheet. It does not need a network connection for calculations or PDF generation. External source links are opened in the browser. The package is `com.jeffthomasiii.salaryanatomy`.
 
-Build: JDK 17, Android SDK 35 and Gradle 8.9 are required. Run `gradle -p android :app:assembleDebug :app:lintDebug` from the repository root. The **Mobile PWA and Android QA** workflow builds a debug APK and captures browser screenshots. A tag named `android-v0.1.0` triggers a prerelease with the debug APK, suitable for sideload testing only. Production signing and on-device validation are separate release gates.
+Build: JDK 17, Android SDK 35 and Gradle 8.9 are required. Run `gradle -p android :app:assembleDebug :app:lintDebug` from the repository root. The **Mobile PWA and Android QA** workflow builds a debug APK and captures browser screenshots. Debug APKs are for testing only. An owner-triggered main-branch workflow signs the release APK with the permanent key and verifies its certificate and checksum before publishing. See [RELEASE.md](RELEASE.md).
 
 Run the mobile browser regression locally after installing Playwright and Chromium:
 ```sh
