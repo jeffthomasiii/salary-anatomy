@@ -1,0 +1,7 @@
+# Salary Anatomy: tax-data maintenance
+
+The browser-local estimator uses `docs/tax-data.js` for jurisdiction names, 2025 BEA regional price parities, two tax years of marginal state/federal schedules, standard deductions, basic personal exemptions/credits, and common employee payroll contribution rates and caps. The dataset includes source URLs and version date. `docs/estimate.js` handles simplified annual W-2 wage estimates, selected state adjustments, interstate reciprocity and approximate credits, payroll workday allocation, and optional local tax inputs. The source dates vary; verify changes against current official state guidance before adding a tax year.
+
+This is a planning model, not a withholding or tax-return engine. Special state tax bases, additional household income, itemization, numerous credit/phaseout rules, employer-dependent payroll programs, local income taxes (except NYC resident schedule or manual amount), and remote sourcing exceptions are not fully modeled. 2025 price indices are intentionally fixed across both years for comparison using the latest release. Salary and tax assumptions stay in browser memory.
+
+When adding a year, verify state tables, federal brackets and Social Security cap, payroll rates/caps, deductions, and reciprocity; then update the year selector, dataset sources/version, and PDF text. Run `node tests/location-estimate.test.cjs` and manually exercise comparison controls. Automated tests check coverage, arithmetic and regression cases, not independent tax-return accuracy.

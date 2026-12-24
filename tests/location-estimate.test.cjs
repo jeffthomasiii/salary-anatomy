@@ -1,0 +1,30 @@
+const assert=require('node:assert/strict');
+const data=require('../docs/tax-data.js');
+const {locationEstimate,reciprocity}=require('../docs/estimate.js');
+const {createSalaryPDF}=require('../docs/export.js');
+const states=Object.keys(data.states);
+assert.equal(states.length,51);
+let count=0;
+const noWageTax=['AK','FL','NV','NH','SD','TN','TX','WA','WY'];
+for(const year of [2025,2026])for(const residence of states)for(const status of ['single','joint','head','separate','survivor'])for(const gross of [20000,72000,130055.04,350000]){
+ const r=locationEstimate({year,gross,ded:0,status,residence,office:residence,arrangement:'onsite'});
+ assert(Number.isFinite(r.net)&&r.net>0&&r.tax>=0&&r.state>=0&&r.rpp>0);
+ assert(Math.abs(r.tax-r.federal-r.ss-r.medicare-r.state-r.payroll-r.local)<.0001);
+ if(noWageTax.includes(residence))assert.equal(r.state,0);
+ count++;
+}
+const base={year:2026,gross:100000,ded:10000,status:'single',residence:'PA',office:'NJ',arrangement:'onsite'};
+assert(reciprocity('PA','NJ'));assert.equal(locationEstimate(base).nonresident,0);
+assert.equal(locationEstimate({...base,office:'DC'}).nonresident,0);
+assert.equal(locationEstimate({...base,residence:'DC',office:'MD'}).nonresident,0);
+assert(locationEstimate({...base,residence:'TX',office:'NY',arrangement:'remote'}).warnings.some(x=>x.includes('sourcing')));
+assert(locationEstimate({...base,residence:'NY',office:'NY',local:'nyc'}).local>0);
+assert(locationEstimate({...base,residence:'WA',office:'WA'}).payroll>0);
+const a=locationEstimate({...base,residence:'CA',office:'CA'}),b=locationEstimate({...base,residence:'NV',office:'NV'});
+assert(a.net<b.net);assert.equal(a.federal,b.federal);
+assert.equal(locationEstimate({...base,residence:'CA',office:'CA',payrollOverride:200}).payroll,200);
+const pay={gross:100000,tax:20000,ded:10000,net:70000,shares:[20,10,70]},schedule={hours:40,days:5,weeks:52};
+const pdf=createSalaryPDF(pay,schedule,24,'Example',{mode:'auto',year:2026,a,b,aName:'California',bName:'Nevada',filing:'Single',pretax:0,unit:'amount',configA:{office:'California',work:'On-site',sdi:'Typical coverage'},configB:{office:'Nevada',work:'On-site',sdi:'Typical coverage'}});
+assert(Buffer.from(pdf).toString().includes('/Count 2'));
+assert(Buffer.from(createSalaryPDF(pay,schedule,24)).toString().includes('/Count 1'));
+console.log('PASS: '+count+' state/year/status/wage checks plus regression cases. These are consistency tests, not tax-return accuracy certifications.');
