@@ -2,10 +2,15 @@ name: Mobile PWA and Android QA
 on:
   push:
     branches: [main, 'feature/**']
-    tags: ['android-v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      release_mode:
+        description: 'Android release action (main only)'
+        type: choice
+        options: [qa, signed-test, publish]
+        default: qa
 permissions:
   contents: read
 jobs:
@@ -38,24 +43,100 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build Android debug APK
-        run: gradle -p android :app:assembleDebug :app:lintDebug
+        run: gradle -p android :app:assembleDebug :app:lintDebug :app:assembleRelease :app:lintRelease
+      - name: Exercise release signing with a disposable QA certificate (never public)
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          tmp="$(mktemp -d "$RUNNER_TEMP/qa-signing.XXXXXX")"
+          trap 'rm -rf "$tmp"' EXIT
+          export ANDROID_KEYSTORE_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -keystore "$tmp/qa.p12" -storetype PKCS12 -alias salary-anatomy -keyalg RSA -keysize 2048 -validity 2 -dname "CN=Salary Anatomy disposable QA key" -storepass:env ANDROID_KEYSTORE_PASSWORD -keypass:env ANDROID_KEYSTORE_PASSWORD
+          keytool -exportcert -keystore "$tmp/qa.p12" -alias salary-anatomy -storepass:env ANDROID_KEYSTORE_PASSWORD -file "$tmp/cert.der"
+          export ANDROID_KEYSTORE_BASE64="$(base64 -w0 "$tmp/qa.p12")"
+          export ANDROID_SIGNING_CERT_SHA256="$(sha256sum "$tmp/cert.der" | cut -d ' ' -f1)"
+          export PINNED_CERT_SHA256="$ANDROID_SIGNING_CERT_SHA256" VERSION=0.0.0-qa OUTPUT_DIR="$tmp/signed"
+          bash scripts/sign-android-release.sh
+          echo "Disposable QA signing passed; temporary APK and certificate discarded."
       - name: Prepare APK
         run: cp android/app/build/outputs/apk/debug/app-debug.apk salary-anatomy-0.1.1-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: salary-anatomy-android-debug
           path: salary-anatomy-0.1.1-debug.apk
-  release-preview:
-    if: startsWith(github.ref, 'refs/tags/android-v')
+  signed-android:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.release_mode == 'signed-test' || inputs.release_mode == 'publish')
     needs: [web-tests, android]
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.release-info.outputs.version }}
+      tag: ${{ steps.release-info.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Determine approved release version
+        id: release-info
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n "s/^[[:space:]]*versionName '\([0-9.]*\)'[[:space:]]*$/\1/p" android/app/build.gradle)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          test -f "releases/android-v$version.md"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=android-v$version" >> "$GITHUB_OUTPUT"
+      - name: Build unsigned release APK
+        run: gradle -p android :app:assembleRelease :app:lintRelease
+      - name: Sign and independently verify release APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_SIGNING_CERT_SHA256: ${{ secrets.ANDROID_SIGNING_CERT_SHA256 }}
+          PINNED_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
+          VERSION: ${{ steps.release-info.outputs.version }}
+        shell: bash
+        run: |
+          bash scripts/sign-android-release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: salary-anatomy-android-release
+          path: dist/
+          if-no-files-found: error
+  publish-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.release_mode == 'publish'
+    needs: [signed-android]
+    concurrency:
+      group: salary-anatomy-publish-release
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: salary-anatomy-android-debug
-      - name: Publish sideloadable preview
+          name: salary-anatomy-android-release
+          path: dist
+      - name: Verify artifact and publish official release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" salary-anatomy-0.1.1-debug.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Salary Anatomy Android preview" --notes "Debug-signed preview APK; for testing only. Device testing required."
+          VERSION: ${{ needs.signed-android.outputs.version }}
+          TAG: ${{ needs.signed-android.outputs.tag }}
+        run: |
+          set -euo pipefail
+          (cd dist && sha256sum --check SHA256SUMS.txt)
+          if [[ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]]; then
+            echo "::error::Release tag already exists; increment the version rather than replacing it."
+            exit 1
+          fi
+          gh release create "$TAG" "dist/salary-anatomy-$VERSION.apk" dist/SHA256SUMS.txt dist/signer-certificate.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Salary Anatomy $VERSION" --notes-file "releases/$TAG.md" --latest

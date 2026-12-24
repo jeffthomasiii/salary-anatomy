@@ -115,3 +115,11 @@ body[data-theme=light] dialog,body[data-theme=light] .terms-copy,body[data-theme
  body[data-theme=light] .tile[data-kind=tax]:after,body[data-theme=light] .tile[data-kind=ded]:after{background:white}
  body[data-theme=light] #tour-card p,body[data-theme=light] #tour-skip{color:var(--muted)}
 }
+
+.text-links{flex-wrap:wrap}
+.text-links .android-release-link{color:var(--net);font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+@media screen and (max-width:820px){
+ .mobile-settings .android-release-link{display:flex;align-items:center;justify-content:space-between;min-height:40px;color:var(--text);font-size:14px;text-decoration:none;padding:8px 0}
+ .mobile-settings .android-release-link span{font-size:21px;color:var(--muted)}
+ body[data-native=android] .mobile-settings .android-release-link{display:none}
+}

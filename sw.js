@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='salary-anatomy-static-v2';
+const CACHE='salary-anatomy-static-v3';
 const ASSETS=['./','./index.html','./app.js','./export.js','./onboarding.js','./compare.js','./tax-data.js','./estimate.js','./mobile.js','./pwa.js','./onboarding.css','./compare.css','./mobile.css','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./icons/maskable-512.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('salary-anatomy-static-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

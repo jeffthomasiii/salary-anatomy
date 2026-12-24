@@ -6,3 +6,6 @@ android/**/build/
 *.apk
 *.jks
 *.keystore
+*.p12
+*.pfx
+keystore.properties
