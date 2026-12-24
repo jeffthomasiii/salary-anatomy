@@ -8,26 +8,28 @@ The application includes four illustrative examples, a visual breakdown of every
 
 ## Run locally
 
-No package installation, API keys, or backend are required. Serve the `docs/` directory with any static HTTP server. For example:
+No package installation, API keys, or backend are required. Serve the repository root with any static HTTP server. For example:
 
 ```sh
-python3 -m http.server 8000 --directory docs
+python3 -m http.server 8000
 ```
 
 Open http://localhost:8000.
 
 ## GitHub Pages
 
-In the repository, navigate to **Settings → Pages**. Set the publishing source to **Deploy from a branch**, choose **main** and **/docs**, and save. The application uses relative asset paths so it works under a GitHub Pages repository URL without modifications.
+[Open Salary Anatomy](https://jeffthomasiii.github.io/salary-anatomy/)
+
+In the repository, navigate to **Settings → Pages**. Set the publishing source to **Deploy from a branch**, choose **main** and **/(root)**, and save. The application uses relative asset paths so it works under a GitHub Pages repository URL without modifications.
 
 ## Project structure
 
-- `docs/index.html` — app interface and core styling
-- `docs/app.js` — salary calculator and infographic
-- `docs/compare.js`, `docs/compare.css` — comparison interface
-- `docs/tax-data.js`, `docs/estimate.js` — tax data and estimation model
-- `docs/export.js` — client-side PDF
-- `docs/onboarding.js`, `docs/onboarding.css` — tour and terms of use
+- `index.html` — app interface and core styling
+- `app.js` — salary calculator and infographic
+- `compare.js`, `compare.css` — comparison interface
+- `tax-data.js`, `estimate.js` — tax data and estimation model
+- `export.js` — client-side PDF
+- `onboarding.js`, `onboarding.css` — tour and terms of use
 - `tests/location-estimate.test.cjs` — regression and consistency tests
 - `TAX_DATA.md` — estimation limitations and maintenance notes
 

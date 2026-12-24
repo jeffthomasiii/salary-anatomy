@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
-const data=require('../docs/tax-data.js');
-const {locationEstimate,reciprocity}=require('../docs/estimate.js');
-const {createSalaryPDF}=require('../docs/export.js');
+const data=require('../tax-data.js');
+const {locationEstimate,reciprocity}=require('../estimate.js');
+const {createSalaryPDF}=require('../export.js');
 const states=Object.keys(data.states);
 assert.equal(states.length,51);
 let count=0;
