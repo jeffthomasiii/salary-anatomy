@@ -21,7 +21,7 @@ mkdir -p "$output_dir"
 "$tools/apksigner" sign --ks "$tmp/key.p12" --ks-type PKCS12 --ks-key-alias salary-anatomy --ks-pass env:ANDROID_KEYSTORE_PASSWORD --key-pass env:ANDROID_KEYSTORE_PASSWORD --out "$output_dir/salary-anatomy-$VERSION.apk" "$tmp/aligned.apk"
 unset ANDROID_KEYSTORE_PASSWORD
 "$tools/apksigner" verify --verbose --print-certs "$output_dir/salary-anatomy-$VERSION.apk" | tee "$output_dir/signer-certificate.txt"
-actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$output_dir/signer-certificate.txt")"
+actual="$(sed -n 's/^.*[Cc]ertificate SHA-256 digest: //p' "$output_dir/signer-certificate.txt" | tr -d '\r' | sort -u)"
 test "${actual,,}" = "${PINNED_CERT_SHA256,,}"
 "$tools/zipalign" -c -P 16 4 "$output_dir/salary-anatomy-$VERSION.apk"
 rm -f "$output_dir"/*.idsig
