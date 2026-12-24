@@ -97,7 +97,7 @@
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('mobile-install').hidden=false});
  $('mobile-install').addEventListener('click',async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('mobile-install').hidden=true}});
  addEventListener('appinstalled',()=>{$('mobile-install').hidden=true;installEvent=null});
- for(const event of ['input','change','click'])document.addEventListener(event,()=>queueMicrotask(update));
+ for(const event of ['input','change','click'])document.addEventListener(event,e=>{if(e.target.id!=='mobile-include')queueMicrotask(update)});
  $('compare-dialog').addEventListener('close',update);
  const paySettings=$('mobile-pay-settings'),paycheck=$('tour-paycheck'),workSchedule=$('tour-schedule'),payAnchor=document.createComment('paycheck position'),workAnchor=document.createComment('work schedule position');
  paycheck.before(payAnchor);workSchedule.before(workAnchor);
