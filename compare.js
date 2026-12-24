@@ -41,7 +41,7 @@ if(typeof document!=='undefined'){
   if(lastKey!==nextKey){lastKey=nextKey;
   $('location-current').value=scenario==='reference'?'California':'';
   $('location-alt').value='';$('alt-tax-type').value=lastTaxType='amount';$('alt-tax').value='';$('same-ded').checked=true;$('alt-ded').value=base.ded.toFixed(2);}
-  refresh();dlg.showModal();
+  refresh();if(!window.salaryMobileInline&&!dlg.open)dlg.showModal();
  });
  $('compare-close').addEventListener('click',()=>dlg.close());
  $('alt-tax-type').addEventListener('change',()=>{const next=$('alt-tax-type').value;

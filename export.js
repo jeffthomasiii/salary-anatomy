@@ -145,17 +145,20 @@ const comparisonExport=typeof document==='undefined'?null:(()=>{
 })();
 if(typeof document!=='undefined'){
  let noticeTimer;
+ function reportFile(){const comparison=comparisonExport.selected();return {comparison,bytes:createSalaryPDF(current,schedule(),factor($('paycheck').value,schedule()),$('scenario-label').textContent,comparison),name:comparison?'salary-anatomy-with-location-comparison.pdf':'salary-anatomy-breakdown.pdf'}}
+ function androidReport(file,share){if(!window.SalaryAndroid)return false;let chunk='';for(let i=0;i<file.bytes.length;i++)chunk+=String.fromCharCode(file.bytes[i]);window.SalaryAndroid.report(file.name,btoa(chunk),share);return true}
+ window.shareSalaryReport=async function(){if(!current)return;try{const f=reportFile();if(androidReport(f,true))return;const file=new File([f.bytes],f.name,{type:'application/pdf'});if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Salary Anatomy'});return}download()}catch(e){if(e.name!=='AbortError')download()}};
  function download(){
   if(!current)return;
   let url;
   try{
-   const comparison=comparisonExport.selected();
-   const bytes=createSalaryPDF(current,schedule(),factor($('paycheck').value,schedule()),$('scenario-label').textContent,comparison);
-   url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=comparison?'salary-anatomy-with-location-comparison.pdf':'salary-anatomy-breakdown.pdf';document.body.appendChild(a);a.click();a.remove();
+   const file=reportFile(),{comparison,bytes}=file;
+   if(androidReport(file,false))return;
+   url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));const a=document.createElement('a');a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();
    $('download-status').textContent=comparison?'Your two-page infographic and location comparison PDF is ready.':'Your infographic PDF is ready. Check your downloads.';$('download-status').hidden=false;
    if($('compare-dialog').open)$('compare-export-status').textContent=comparison?'Two-page PDF ready. Check your downloads.':'One-page PDF ready. Check your downloads.';
   }catch(e){$('download-status').textContent='PDF creation failed. Please check your figures and try again.';$('download-status').hidden=false;$('compare-export-status').textContent='PDF creation failed. Check your figures and try again.';console.error(e)}
   finally{if(url)setTimeout(()=>URL.revokeObjectURL(url),60000);clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{$('download-status').hidden=true},6500)}
  }
- $('print').addEventListener('click',download);$('compare-download').addEventListener('click',download);
+ window.downloadSalaryReport=download;$('print').addEventListener('click',download);$('compare-download').addEventListener('click',download);
 }

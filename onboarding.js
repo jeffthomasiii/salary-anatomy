@@ -26,7 +26,7 @@
   ['tour-taxes','Add taxes withheld','Enter total payroll taxes for the same period, such as federal, state, Social Security and Medicare withholding. Enter 0 if none.'],
   ['tour-deductions','Add other deductions','Include non-tax deductions such as retirement contributions, insurance or benefits. Do not count taxes again. Enter 0 if none.'],
   ['tour-paycheck','Confirm your paycheck schedule','Choose how often you actually receive a paycheck. This may differ from the frequency you used to enter amounts. Optional work schedule settings are directly below.'],
-  ['compare-open','Compare locations','After entering your own salary, open Compare locations to test the effect of different total payroll withholding and deduction assumptions. Location names are labels, not automatic tax estimates.'],
+  ['compare-open','Compare locations','Explore automatic state and federal tax estimates or enter manual withholding assumptions. Estimated liability is different from actual payroll withholding.'],
   ['tour-report','Explore your visual breakdown','See the annual gross and take-home share, combined taxes and deductions, your pay per $100, work-hour equivalents and income at every scale.'],
   ['print','Download your infographic','Save a designed, one-page PDF of your current results. It is generated in your browser and includes the charts, amounts and calculation assumptions.']
  ];
@@ -34,7 +34,7 @@
  const layer=$('tour-layer'),card=$('tour-card'),spot=$('tour-spotlight');
  function place(){
   if(idx<0)return;
-  const target=$(steps[idx][0]),r=target.getBoundingClientRect(),w=innerWidth,h=innerHeight,pad=6,margin=12;
+  const target=window.salaryMobile?.target(steps[idx][0])||$(steps[idx][0]),r=target.getBoundingClientRect(),w=innerWidth,h=innerHeight,pad=6,margin=12;
   const x=Math.max(4,r.left-pad),y=Math.max(4,r.top-pad),right=Math.min(w-4,r.right+pad),bottom=Math.min(h-4,r.bottom+pad);
   const width=Math.max(16,right-x),height=Math.max(16,bottom-y);
   Object.assign(spot.style,{left:x+'px',top:y+'px',width:width+'px',height:height+'px'});
@@ -48,7 +48,7 @@
   Object.assign(card.style,{left:Math.max(margin,cx)+'px',top:Math.max(margin,cy)+'px'});
  }
  function show(i){
-  idx=i;const [id,title,description]=steps[i],target=$(id);
+  idx=i;const [id,title,description]=steps[i];window.salaryMobile?.tourTarget(id);const target=window.salaryMobile?.target(id)||$(id);
   $('tour-count').textContent='Step '+(i+1)+' of '+steps.length;
   $('tour-title').textContent=title;$('tour-description').textContent=description;
   $('tour-progress').innerHTML=steps.map((_,n)=>'<span class="'+(n<=i?'done':'')+'"></span>').join('');
@@ -70,7 +70,7 @@
   if(idx<0)return;
   if(e.key==='Escape'){e.preventDefault();endTour();return}
   if(e.key==='Tab'){
-   const target=$(steps[idx][0]),sel='button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]';
+   const target=window.salaryMobile?.target(steps[idx][0])||$(steps[idx][0]),sel='button:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex="0"]';
    const available=[...(target.matches(sel)?[target]:[]),...target.querySelectorAll(sel),...card.querySelectorAll(sel)].filter(el=>el.getClientRects().length);
    if(!available.length)return;
    const at=available.indexOf(document.activeElement),next=e.shiftKey?(at<=0?available.length-1:at-1):(at<0||at===available.length-1?0:at+1);
@@ -78,7 +78,7 @@
   }
  });
  // Block clicks outside the spotlight and coach card, while leaving the highlighted control actionable.
- document.addEventListener('pointerdown',e=>{if(idx<0)return;const target=$(steps[idx][0]);if(!card.contains(e.target)&&!target.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
- document.addEventListener('click',e=>{if(idx<0)return;const target=$(steps[idx][0]);if(!card.contains(e.target)&&!target.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
+ document.addEventListener('pointerdown',e=>{if(idx<0)return;const target=window.salaryMobile?.target(steps[idx][0])||$(steps[idx][0]);if(!card.contains(e.target)&&!target.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
+ document.addEventListener('click',e=>{if(idx<0)return;const target=window.salaryMobile?.target(steps[idx][0])||$(steps[idx][0]);if(!card.contains(e.target)&&!target.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
  if(!accepted)showTerms(true);else if(get(TOUR)!=='done')startTour();
 })();
