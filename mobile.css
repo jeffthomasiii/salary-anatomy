@@ -35,3 +35,23 @@ body[data-theme=light] dialog,body[data-theme=light] .terms-copy,body[data-theme
  .editor #mobile-pay-settings{margin:9px 0 4px;padding:5px 0}.editor #mobile-pay-settings summary{font-size:12px}.editor #mobile-pay-settings #tour-schedule{margin:9px 0}.editor #mobile-pay-settings #tour-paycheck{margin:12px 0}
  .mobile-more .preview-body #preview-legend div{overflow-wrap:anywhere}
 }
+
+.sample .desktop-example-suffix{font-size:inherit;color:inherit}
+@media screen and (max-width:820px){
+ .sample .desktop-example-suffix{display:none}
+ .sample{min-height:58px;gap:3px}
+ .editor .required-group:not(#tour-mode){grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);margin:7px 0}
+ .editor .required-group label{font-size:13px}
+ .editor .sample-note{margin-bottom:8px!important}
+ .waffle{width:min(100%,244px);margin:9px auto;gap:3px}
+ .visuals .card{padding:12px}
+ .report[data-breakdown=workday] .footer{display:none}
+ .android-overflow{display:none!important}
+ body[data-native=android] header{display:flex;flex-wrap:nowrap;justify-content:space-between;padding:10px 16px}
+ body[data-native=android] .brand-tagline{display:none}
+ body[data-native=android] .brand .brand-mark{width:29px;height:29px}
+ body[data-native=android] .brand .brand-mark:after{inset:7px}
+ body[data-native=android] .android-overflow{display:block!important;background:transparent;border:0;font-size:27px;padding:0 8px;min-width:44px;min-height:44px}
+ body[data-native=android] .mobile-tabs{background:transparent;border:0;border-radius:0;border-bottom:1px solid var(--line)}
+ body[data-native=android] .mobile-tabs [aria-pressed=true]{background:none;color:var(--text);border-bottom:3px solid var(--net)}
+}

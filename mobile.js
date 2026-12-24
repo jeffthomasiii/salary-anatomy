@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
  const mq=matchMedia('(max-width: 820px)'),body=document.body;
+ if(window.SalaryAndroid)body.dataset.native='android';
  let page='build',tab='overview',period='annual',installEvent=null;
  const nav=[...document.querySelectorAll('[data-page]')],tabs=[...document.querySelectorAll('[data-breakdown]')],periods=[...document.querySelectorAll('[data-period]')];
  const enabled=()=>mq.matches;
@@ -28,6 +29,7 @@
  }
  function chooseTab(t){tab=t;$('report').dataset.breakdown=t;$('mobile-breakdown-title').textContent=titles[t];tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.breakdown===t)));update()}
  nav.forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
+ $('android-overflow').addEventListener('click',()=>navigate('more'));
  tabs.forEach(b=>b.addEventListener('click',()=>chooseTab(b.dataset.breakdown)));
  periods.forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;periods.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));update()}));
  $('mobile-build-view').addEventListener('click',()=>{if(current){chooseTab('overview');navigate('breakdown')}else $('error').scrollIntoView({block:'center'})});
