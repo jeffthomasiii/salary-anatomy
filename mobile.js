@@ -15,8 +15,7 @@
  }
  function startCompare(){
    if(!current)return;
-   window.salaryMobileInline=true;
-   try{$('compare-open').click()}finally{window.salaryMobileInline=false}
+   window.salaryCompareInitialize();window.salaryEstimateInitialize();
  }
  function navigate(next,{initialize=true,scroll=true,push=true}={}){
    if(!enabled())return;
@@ -29,7 +28,6 @@
  }
  function chooseTab(t){tab=t;$('report').dataset.breakdown=t;$('mobile-breakdown-title').textContent=titles[t];tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.breakdown===t)));update()}
  nav.forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
- $('android-overflow').addEventListener('click',()=>navigate('more'));
  tabs.forEach(b=>b.addEventListener('click',()=>chooseTab(b.dataset.breakdown)));
  periods.forEach(b=>b.addEventListener('click',()=>{period=b.dataset.period;periods.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));update()}));
  $('mobile-build-view').addEventListener('click',()=>{if(current){chooseTab('overview');navigate('breakdown')}else $('error').scrollIntoView({block:'center'})});
@@ -39,7 +37,14 @@
    dst.value=src.value;
  }
  const pairs=[['mobile-state-a','state-a'],['mobile-state-b','state-b'],['mobile-filing','auto-filing'],['mobile-work-a','work-a'],['mobile-work-b','work-b']];
- for(const [m,d] of pairs)$(m).addEventListener('change',()=>{$(d).value=$(m).value;$(d).dispatchEvent(new Event('change',{bubbles:true}));update()});
+ const mobileSelectIds=new Set(pairs.map(([m])=>m));
+ for(const [m,d] of pairs)$(m).addEventListener('change',()=>{
+   const chosen=$(m).value;
+   if($('auto-tab').getAttribute('aria-pressed')!=='true')window.salaryEstimateAuto();
+   $(d).value=chosen;
+   $(d).dispatchEvent(new Event('change',{bubbles:true}));
+   update();
+ });
  function compareSummary(){
    $('mobile-compare-gross').textContent=current?money(current.gross):'—';
    const valid=!!current&&!$('auto-results').hidden&&$('auto-net-a').textContent!==''&&$('auto-tab').getAttribute('aria-pressed')==='true';
@@ -94,16 +99,18 @@
  $('mobile-share').addEventListener('click',()=>window.shareSalaryReport());
  document.querySelectorAll('[data-mobile-action]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.mobileAction).click()));
  const theme=$('mobile-theme'),system=matchMedia('(prefers-color-scheme: light)');
- function setTheme(){body.dataset.theme=theme.value==='system'?(system.matches?'light':'dark'):theme.value;set('salary-anatomy-theme',theme.value)}
+ function setTheme(){body.dataset.theme=theme.value==='system'?(system.matches?'light':'dark'):theme.value;set('salary-anatomy-theme',theme.value);try{window.SalaryAndroid?.setAppearance?.(body.dataset.theme==='light')}catch{}}
  theme.value=get('salary-anatomy-theme','dark');if(!['dark','light','system'].includes(theme.value))theme.value='dark';setTheme();theme.addEventListener('change',setTheme);system.addEventListener('change',()=>{if(theme.value==='system')setTheme()});
  addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvent=e;$('mobile-install').hidden=false});
  $('mobile-install').addEventListener('click',async()=>{if(installEvent){await installEvent.prompt();installEvent=null;$('mobile-install').hidden=true}});
  addEventListener('appinstalled',()=>{$('mobile-install').hidden=true;installEvent=null});
- for(const event of ['input','change','click'])document.addEventListener(event,e=>{if(e.target.id!=='mobile-include')queueMicrotask(update)});
+ for(const event of ['input','change','click'])document.addEventListener(event,e=>{if(e.target.id!=='mobile-include'&&!mobileSelectIds.has(e.target.id))queueMicrotask(update)});
  $('compare-dialog').addEventListener('close',update);
+ const examples=$('example-disclosure');let lastMobile=null;
+ document.querySelectorAll('.sample').forEach(b=>b.addEventListener('click',()=>{if(enabled()&&!body.classList.contains('tour-active'))examples.open=false}));
  const paySettings=$('mobile-pay-settings'),paycheck=$('tour-paycheck'),workSchedule=$('tour-schedule'),payAnchor=document.createComment('paycheck position'),workAnchor=document.createComment('work schedule position');
  paycheck.before(payAnchor);workSchedule.before(workAnchor);
- function resize(){if(enabled()){if(paycheck.parentNode!==paySettings){paySettings.append(paycheck,workSchedule)}updateNav();chooseTab(tab);if(page==='compare')startCompare();update()}else{payAnchor.after(paycheck);workAnchor.after(workSchedule);delete body.dataset.mobilePage}}
+ function resize(){if(lastMobile!==enabled()){examples.open=!enabled();lastMobile=enabled()}if(enabled()){if(paycheck.parentNode!==paySettings){paySettings.append(paycheck,workSchedule)}updateNav();chooseTab(tab);if(page==='compare')startCompare();update()}else{payAnchor.after(paycheck);workAnchor.after(workSchedule);delete body.dataset.mobilePage}}
  mq.addEventListener('change',resize);
  addEventListener('popstate',e=>{if(enabled())navigate(e.state?.salaryPage||'build',{push:false})});
  // Back navigation in the Android host closes a dismissible modal or goes to Build; first-launch terms cannot be bypassed.
@@ -114,8 +121,27 @@
    if(enabled()&&page!=='build'){navigate('build',{push:false});return true}return false;
  };
  window.salaryMobile={
-   target(id){if(!enabled())return null;if(id==='compare-open')return document.querySelector('[data-page=compare]');if(id==='print')return $('mobile-download');return null},
-   tourTarget(id){if(!enabled())return;if(id==='tour-report'){chooseTab('overview');navigate('breakdown',{initialize:false,push:false})}else if(id==='print'){navigate('more',{initialize:false,push:false})}else{navigate('build',{initialize:false,push:false});if(id==='tour-paycheck')paySettings.open=true}}
+   target(id){if(!enabled())return null;return $(id)},
+   tourTarget(id){
+     if(!enabled())return;
+     const opts={initialize:false,push:false};
+     if(['tour-report','waffle','mobile-period-card','mobile-all-scales'].includes(id)){
+       if(!current)setSample('reference');
+       chooseTab(id==='waffle'?'workday':id==='tour-report'?'overview':'scales');
+       navigate('breakdown',opts);
+     }else if(id==='mobile-state-a'){
+       if(!current)setSample('reference');
+       navigate('compare',{push:false});
+     }else if(['mobile-download','mobile-include','mobile-theme'].includes(id)){
+       navigate('more',opts);
+     }else{
+       navigate('build',opts);
+       if(id==='example-disclosure')examples.open=true;
+       else examples.open=false;
+       if(id==='mobile-pay-settings')paySettings.open=true;
+     }
+   },
+   tourEnd(){if(enabled()){examples.open=false;paySettings.open=false;navigate('build',{initialize:false,push:false})}}
  };
  resize();
  // Initial deep links only affect the web layout; terms/tour retain priority.

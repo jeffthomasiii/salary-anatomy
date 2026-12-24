@@ -1,6 +1,8 @@
 'use strict';
 (()=>{
- const TERMS='salary-anatomy-terms-v1',TOUR='salary-anatomy-tour-v1';
+ const TERMS='salary-anatomy-terms-v1';
+ const platform=()=>window.SalaryAndroid?'android':matchMedia('(max-width:820px)').matches?'pwa':'desktop';
+ const tourKey=()=> 'salary-anatomy-tour-v2-'+platform();
  const get=k=>{try{return localStorage.getItem(k)}catch{return null}};
  const put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
  let accepted=get(TERMS)==='accepted',firstLaunch=!accepted;
@@ -12,13 +14,13 @@
    if(!terms.open)terms.showModal();
  }
  $('terms-check').addEventListener('change',()=>{$('terms-continue').disabled=!$('terms-check').checked});
- $('terms-continue').addEventListener('click',()=>{if(!$('terms-check').checked)return;accepted=true;put(TERMS,'accepted');terms.close();if(get(TOUR)!=='done')startTour();});
+ $('terms-continue').addEventListener('click',()=>{if(!$('terms-check').checked)return;accepted=true;put(TERMS,'accepted');terms.close();if(get(tourKey())!=='done')startTour();});
  $('terms-close').addEventListener('click',()=>terms.close());
  terms.addEventListener('cancel',e=>{if(!accepted)e.preventDefault()});
  $('terms-open').addEventListener('click',()=>showTerms(!accepted));
  $('about-open').addEventListener('click',()=>about.showModal());
  $('about-close').addEventListener('click',()=>about.close());
- const steps=[
+ const desktopSteps=[
   ['tour-samples','Try an example','Explore any example before entering your own amounts. The full infographic updates automatically.'],
   ['tour-mode','Choose gross or take-home','Select the amount you already know. Gross is before taxes and deductions; take-home is the amount you receive. The calculator works in either direction.'],
   ['tour-frequency','Choose one frequency','Use the frequency shown on your pay statement. Income, taxes and deductions must all use this same frequency.'],
@@ -30,7 +32,22 @@
   ['tour-report','Explore your visual breakdown','See the annual gross and take-home share, combined taxes and deductions, your pay per $100, work-hour equivalents and income at every scale.'],
   ['print','Download your infographic','Save a designed, one-page PDF of your current results. It is generated in your browser and includes the charts, amounts and calculation assumptions.']
  ];
- let idx=-1,returnFocus=null,positTimer=0;
+ const mobileSteps=()=>[
+  ['example-disclosure','Explore an example','Tap Try an example to reveal four optional salaries. You can select one or clear the amounts and use your own paycheck.'],
+  ['tour-mode','Start with your paycheck','Choose gross pay or take-home pay, whichever amount you know.'],
+  ['tour-frequency','Use one pay frequency','Use the same frequency for all three dollar amounts.'],
+  ['tour-income','Enter your known pay','Enter the gross or take-home amount shown on your pay statement.'],
+  ['tour-taxes','Enter taxes withheld','Enter combined tax withholding for that same period. Enter zero if none.'],
+  ['tour-deductions','Enter other deductions','Include benefits or retirement contributions separately from taxes. Enter zero if none.'],
+  ['mobile-pay-settings','Check your schedule','Open the schedule row to confirm paycheck frequency and adjust work hours or days if needed.'],
+  ['tour-report','Breakdown · Overview','The Breakdown tab shows your annual gross, take-home, taxes and deductions.'],
+  ['waffle','Breakdown · Workday','Each tile represents one dollar. The three symbols show taxes, deductions and money you keep; the workday graphic shows the equivalent hours.'],
+  ['mobile-period-card','Breakdown · Pay scales','Change the period to see its gross, tax, deductions and take-home. Expand All seven pay scales for every period.'],
+  ['mobile-state-a','Compare locations','Change the state, shared filing status or work arrangement directly. View comparison report for results and advanced assumptions.'],
+  ['mobile-download','More · Export your infographic',platform()==='android'?'Save your report using the Android file picker. Share report opens the Android share sheet. The comparison checkbox adds a second page.':'Download the infographic or share it where your browser supports sharing. The comparison checkbox adds a second page.'],
+  ['mobile-theme','More · Appearance',platform()==='android'?'Choose light, dark or system appearance. Use the bottom navigation and Android Back button to move around. Replay the tour from More.':'Choose light, dark or system appearance. Use the four bottom tabs to move around, and replay the tour from More.']
+ ];
+ let steps=desktopSteps,idx=-1,returnFocus=null,positTimer=0;
  const layer=$('tour-layer'),card=$('tour-card'),spot=$('tour-spotlight');
  function place(){
   if(idx<0)return;
@@ -57,8 +74,8 @@
   else target.scrollIntoView({block:'center',behavior:'instant'});
   place();requestAnimationFrame(place);$('tour-next').focus({preventScroll:true});
  }
- function startTour(){if(!accepted){showTerms(true);return}returnFocus=document.activeElement;document.body.classList.add('tour-active');layer.hidden=false;show(0);}
- function endTour(){idx=-1;layer.hidden=true;document.body.classList.remove('tour-active');put(TOUR,'done');if(returnFocus&&document.contains(returnFocus))returnFocus.focus({preventScroll:true});else $('tour-start').focus({preventScroll:true});}
+ function startTour(){if(!accepted){showTerms(true);return}steps=platform()==='desktop'?desktopSteps:mobileSteps();returnFocus=document.activeElement;document.body.classList.add('tour-active');layer.hidden=false;show(0);}
+ function endTour(){idx=-1;layer.hidden=true;document.body.classList.remove('tour-active');put(tourKey(),'done');window.salaryMobile?.tourEnd?.();if(returnFocus&&document.contains(returnFocus))returnFocus.focus({preventScroll:true});else $('tour-start').focus({preventScroll:true});}
  $('tour-start').addEventListener('click',startTour);
  $('compare-open').addEventListener('click',()=>{if(idx>=0)endTour()});
  $('tour-next').addEventListener('click',()=>idx===steps.length-1?endTour():show(idx+1));
@@ -80,5 +97,5 @@
  // Block clicks outside the spotlight and coach card, while leaving the highlighted control actionable.
  document.addEventListener('pointerdown',e=>{if(idx<0)return;const target=window.salaryMobile?.target(steps[idx][0])||$(steps[idx][0]);if(!card.contains(e.target)&&!target.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
  document.addEventListener('click',e=>{if(idx<0)return;const target=window.salaryMobile?.target(steps[idx][0])||$(steps[idx][0]);if(!card.contains(e.target)&&!target.contains(e.target)){e.preventDefault();e.stopPropagation()}},true);
- if(!accepted)showTerms(true);else if(get(TOUR)!=='done')startTour();
+ if(!accepted)showTerms(true);else if(get(tourKey())!=='done'&&get('salary-anatomy-tour-v1')!=='done')startTour();
 })();

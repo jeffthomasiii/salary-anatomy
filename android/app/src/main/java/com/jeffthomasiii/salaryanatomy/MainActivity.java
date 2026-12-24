@@ -8,7 +8,10 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.util.Base64;
 import android.view.View;
-import android.view.WindowInsets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.graphics.Insets;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
@@ -28,29 +31,34 @@ public final class MainActivity extends Activity {
     private static final String START = "https://" + DOMAIN + "/assets/index.html";
     private static final int SAVE_PDF = 1001;
     private WebView web;
+    private FrameLayout frame;
     private byte[] pendingPdf;
     private boolean savePending;
 
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
-        getWindow().setStatusBarColor(Color.rgb(16,24,23));
-        getWindow().setNavigationBarColor(Color.rgb(16,24,23));
-        getWindow().getDecorView().setSystemUiVisibility(0);
-        FrameLayout frame = new FrameLayout(this);
+        // One owner for safe areas: the native frame. The WebView receives no system-bar insets.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+        getWindow().setStatusBarColor(Color.TRANSPARENT);
+        getWindow().setNavigationBarColor(Color.TRANSPARENT);
+        if (android.os.Build.VERSION.SDK_INT >= 29) {
+            getWindow().setStatusBarContrastEnforced(false);
+            getWindow().setNavigationBarContrastEnforced(false);
+        }
+        frame = new FrameLayout(this);
         frame.setBackgroundColor(Color.rgb(16,24,23));
         web = new WebView(this);
         web.setBackgroundColor(Color.rgb(16,24,23));
         frame.addView(web, new FrameLayout.LayoutParams(-1,-1));
         setContentView(frame);
-        if (android.os.Build.VERSION.SDK_INT >= 35) {
-            frame.setOnApplyWindowInsetsListener((v,insets) -> {
-                android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout());
-                android.graphics.Insets keyboard=insets.getInsets(WindowInsets.Type.ime());
-                v.setPadding(bars.left,bars.top,bars.right,Math.max(bars.bottom,keyboard.bottom));
-                return insets;
-            });
-            frame.requestApplyInsets();
-        }
+        ViewCompat.setOnApplyWindowInsetsListener(frame,(v,insets) -> {
+            Insets bars=insets.getInsets(WindowInsetsCompat.Type.systemBars()|WindowInsetsCompat.Type.displayCutout());
+            Insets keyboard=insets.getInsets(WindowInsetsCompat.Type.ime());
+            v.setPadding(bars.left,bars.top,bars.right,Math.max(bars.bottom,keyboard.bottom));
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(frame);
+        applyAppearance(false);
         WebViewAssetLoader assets=new WebViewAssetLoader.Builder()
             .addPathHandler("/assets/",new WebViewAssetLoader.AssetsPathHandler(this)).build();
         web.getSettings().setJavaScriptEnabled(true);
@@ -88,8 +96,17 @@ public final class MainActivity extends Activity {
         File reports=new File(getCacheDir(),"reports");
         File[] stale=reports.listFiles();if(stale!=null)for(File f:stale)if(System.currentTimeMillis()-f.lastModified()>86400000L)f.delete();
     }
+    private void applyAppearance(boolean light) {
+        int background=light?Color.rgb(245,248,246):Color.rgb(16,24,23);
+        frame.setBackgroundColor(background);
+        web.setBackgroundColor(background);
+        androidx.core.view.WindowInsetsControllerCompat controller=WindowCompat.getInsetsController(getWindow(),frame);
+        controller.setAppearanceLightStatusBars(light);
+        controller.setAppearanceLightNavigationBars(light);
+    }
     private void toast(String message){Toast.makeText(this,message,Toast.LENGTH_SHORT).show();}
     private final class Reports {
+        @JavascriptInterface public void setAppearance(boolean light){runOnUiThread(()->applyAppearance(light));}
         @JavascriptInterface public void report(String filename,String encoded,boolean share){
             // Only the two fixed report filenames and bounded PDF content are accepted.
             if(!"salary-anatomy-breakdown.pdf".equals(filename)&&!"salary-anatomy-with-location-comparison.pdf".equals(filename))return;

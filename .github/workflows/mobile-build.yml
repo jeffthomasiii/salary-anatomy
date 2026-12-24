@@ -40,11 +40,11 @@ jobs:
       - name: Build Android debug APK
         run: gradle -p android :app:assembleDebug :app:lintDebug
       - name: Prepare APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk salary-anatomy-0.1.0-debug.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk salary-anatomy-0.1.1-debug.apk
       - uses: actions/upload-artifact@v4
         with:
           name: salary-anatomy-android-debug
-          path: salary-anatomy-0.1.0-debug.apk
+          path: salary-anatomy-0.1.1-debug.apk
   release-preview:
     if: startsWith(github.ref, 'refs/tags/android-v')
     needs: [web-tests, android]
@@ -58,4 +58,4 @@ jobs:
       - name: Publish sideloadable preview
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" salary-anatomy-0.1.0-debug.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Salary Anatomy Android preview" --notes "Debug-signed preview APK; for testing only. Device testing required."
+        run: gh release create "$GITHUB_REF_NAME" salary-anatomy-0.1.1-debug.apk --repo "$GITHUB_REPOSITORY" --prerelease --title "Salary Anatomy Android preview" --notes "Debug-signed preview APK; for testing only. Device testing required."

@@ -126,12 +126,15 @@ if(typeof document!=='undefined')(()=>{
   }catch(e){comparisonExport.set('auto',null);$('auto-error').textContent=e.message;$('auto-error').hidden=false}
  }
  $('auto-panel').addEventListener('change',refresh);$('auto-pretax').addEventListener('input',refresh);for(const id of ids){$('local-amount-'+id).addEventListener('input',refresh);$('payroll-override-'+id).addEventListener('input',refresh)}
- $('compare-open').addEventListener('click',()=>{
+ function initialize(){
   if(!current)return;const nextKey=comparisonExport.key();
   if(lastKey!==nextKey){lastKey=nextKey;tab(true);
   $('auto-deductions').textContent=money(current.ded);$('auto-pretax').value='0';$('auto-filing').value='single';$('auto-unit').value='amount';$('auto-year').value='2026';
   $('state-a').value='CA';$('office-a').value='CA';$('work-a').value='onsite';$('state-b').value='NV';$('office-b').value='NV';$('work-b').value='remote';
   for(const id of ids){$('days-'+id).value='.4';$('sdi-'+id).value='auto';$('local-'+id).value='none';$('local-amount-'+id).value='';$('payroll-override-'+id).value=''}}
   refresh();comparisonExport.sync();
- });
+ }
+ window.salaryEstimateInitialize=initialize;
+ window.salaryEstimateAuto=()=>tab(true);
+ $('compare-open').addEventListener('click',initialize);
 })();
