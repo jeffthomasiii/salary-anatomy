@@ -33,7 +33,7 @@ if(typeof document!=='undefined'){
   }catch(e){blank();$('compare-error').textContent=e.message;$('compare-error').hidden=false}
  }
  function blank(){comparisonExport.set('manual',null);$('alt-net').textContent='—';$('alt-bar').innerHTML='';$('alt-rate').textContent='Enter a valid estimate to compare';$('compare-result').hidden=true}
- $('compare-open').addEventListener('click',()=>{
+ function initialize(openDialog=true){
   if(!current)return;
   base={...current,shares:[...current.shares]};checks=factor($('paycheck').value,schedule());
   $('compare-gross').textContent=money(base.gross);$('base-tax').textContent=money(base.tax);$('base-ded').textContent=money(base.ded);$('base-net').textContent=money(base.net);$('base-rate').textContent=percent(base.shares[2])+' of gross pay';bars($('base-bar'),base.shares);
@@ -41,8 +41,10 @@ if(typeof document!=='undefined'){
   if(lastKey!==nextKey){lastKey=nextKey;
   $('location-current').value=scenario==='reference'?'California':'';
   $('location-alt').value='';$('alt-tax-type').value=lastTaxType='amount';$('alt-tax').value='';$('same-ded').checked=true;$('alt-ded').value=base.ded.toFixed(2);}
-  refresh();dlg.showModal();
- });
+  refresh();if(openDialog&&!dlg.open)dlg.showModal();
+ }
+ window.salaryCompareInitialize=()=>initialize(false);
+ $('compare-open').addEventListener('click',()=>initialize());
  $('compare-close').addEventListener('click',()=>dlg.close());
  $('alt-tax-type').addEventListener('change',()=>{const next=$('alt-tax-type').value;
   if($('alt-tax').value!==''){const prior=+$('alt-tax').value;$('alt-tax').value=(next==='rate'?prior/base.gross*100:prior*base.gross/100).toFixed(2)}lastTaxType=next;refresh()});

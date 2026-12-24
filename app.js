@@ -27,6 +27,7 @@ const salarySamples={
 };
 function marks(){
  const sample=salarySamples[scenario];
+ $('example-selection').textContent=sample?sample.label+' loaded':'';
  document.querySelectorAll('.sample').forEach(b=>{const selected=b.dataset.sample===scenario;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
  $('scenario-label').textContent=sample?sample.label+' · Example':'Your salary';
  $('example-copy').textContent=scenario==='reference'?'California uses supplied salary figures, not a statewide tax estimate.':sample?'National gross pay uses full-time weekly earnings × 52. Taxes and deductions are illustrative.':'Use your own pay statement amounts; taxes and deductions vary by person and location.';
@@ -58,7 +59,7 @@ function render(){
  $('legend').innerHTML=labels.map((l,i)=>'<div class="legend-row"><div><div class="legend-label"><i class="label-dot '+classes[i]+'-bg"></i>'+l+'</div><div class="legend-note">'+percent(shares[i])+' of gross income</div></div><div class="value '+classes[i]+'">'+money(vals[i])+'</div></div>').join('');
  const periods=[['Annually',checks+' paychecks',1],['Quarterly','4 quarters / year',4],['Monthly','12 months / year',12],['Per paycheck',checks+' paychecks / year',checks],['Weekly','52 calendar weeks',52],['Daily',number(days,0)+' workdays / year',days],['Hourly',number(hours,1)+' work hours / year',hours]];
  $('periods').innerHTML=periods.map(([title,meta,div])=>'<article class="period"><div class="period-top"><div><div class="period-name">'+title+'</div><div class="period-meta">'+meta+'</div></div><div><div class="period-gross">'+money(gross/div)+'</div><div class="period-meta" style="text-align:right">Gross</div></div></div><div class="bar">'+shares.map((p,i)=>'<i style="width:'+p+'%;background:'+colors[i]+'"></i>').join('')+'</div><div class="period-values">'+labels.map((l,i)=>'<div><small>'+l+'</small><div class="v '+classes[i]+'">'+money(vals[i]/div)+'</div></div>').join('')+'</div></article>').join('');
- $('waffle').innerHTML=Array.from({length:100},(_,i)=>'<div class="tile" style="background:'+gradient(i,i+1,shares)+'"></div>').join('');
+ $('waffle').innerHTML=Array.from({length:100},(_,i)=>{const mid=i+.5,kind=mid<shares[0]?'tax':mid<shares[0]+shares[1]?'ded':'net';return '<div class="tile" data-kind="'+kind+'" aria-hidden="true" style="background:'+gradient(i,i+1,shares)+'"></div>'}).join('');
  $('waffle').setAttribute('aria-label',labels.map((l,i)=>l+' '+money(shares[i])+' of every $100').join(', '));
  $('hundred-legend').innerHTML=labels.map((l,i)=>'<div><b class="'+classes[i]+'">'+money(shares[i])+'</b><small>'+l+'</small></div>').join('');
  $('workday-description').textContent='Monetary equivalent of '+number(dayHours,2)+' hours of work.';
